@@ -15,36 +15,8 @@ Das ist eine Typescript React App, welche die Grundlagen der Webentwicklung verm
 <br>Bitte beachten Sie, dass ich eine Azure Pipline verwende um mein Azure Dev Ops Repo zu synchronisiere, weshalb es sehr viele Commits gibt und keine verschiedenen Branches.
 
 ## Testing
-The Jest testing framework is used for testing.
-The tests here are always written in Typescript.
-
-Due to problems of the JavaScript testing framework Jest with the monaco-editor not all parts are covered by the tests.
-
-
-
-File                       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s   
----------------------------|---------|----------|---------|---------|---------------------
-All files                  |   91.52 |    74.76 |   83.33 |   92.09 |                     
- base                      |   82.35 |       50 |   57.14 |   81.25 |                     
-  footerComponent.tsx      |      70 |       50 |      25 |      70 | 11,44-48            
-  navbarComponent.tsx      |     100 |       50 |     100 |     100 | 42                  
- modules/app_configuration |     100 |      100 |     100 |     100 |                            
-  app_settings.ts          |     100 |      100 |     100 |     100 |                            
-  app_texts.ts             |     100 |      100 |     100 |     100 |                            
-  list_lessons.ts          |     100 |      100 |     100 |     100 |                            
- modules/dashboard         |     100 |    78.57 |     100 |     100 |                            
-  categoryProgress.ts      |     100 |    78.57 |     100 |     100 | 11,86,90                   
- modules/legal             |   87.83 |    70.45 |   72.22 |   90.27 |                            
-  codeToTextParser.tsx     |     100 |      100 |     100 |     100 |                            
-  cookieConsentBanner.tsx  |   79.54 |    65.78 |   54.54 |   83.33 | 23,45,50,56,198-217        
-  datenschutz.tsx          |     100 |      100 |     100 |     100 |                            
-  impressum.tsx            |     100 |      100 |     100 |     100 |                            
- modules/lessons           |    93.1 |    69.56 |     100 |   92.59 |                            
-  lessonDetailQuiz.tsx     |   85.71 |    53.84 |     100 |   85.71 | 26                         
-  lessonOverview.tsx       |     100 |      100 |     100 |     100 |                     
-  sucessAnimation.tsx      |   93.75 |    83.33 |     100 |   92.85 | 39                         
- modules/login             |   88.88 |     90.9 |   76.92 |   90.38 |                            
-  passwordDialog.tsx       |   88.88 |     90.9 |   76.92 |   90.38 | 45,68,86-87,98             
+[Vitest](https://vitest.dev/) with Testing Library is used for testing. The tests are written in TypeScript.
+The Monaco editor itself is not covered by the unit tests.
 
 ## Architecture
 There are four different configuration files in the app_configuration folder. These allow you to configure the learning platform as you wish. 
@@ -75,24 +47,15 @@ This architecture diagram shows how the Creator works. Bearer tokens are used fo
 
 ## Available Scripts
 
-In the project directory, you can run:
+Node.js 24 is needed.
 
-### `npm test`
+- `npm start` - development server (Vite) on [http://localhost:3000](http://localhost:3000)
+- `npm test` - runs all tests
+- `npm run build` - type check, writes the list of used libraries and builds the app into `build/`
+- `npx cap sync` - copies the built app into the Android and iOS projects
 
-Runs all tests.
+## Releases
 
-### `npm start`
-
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
-
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+Raise `version` in `package.json` and merge into `main`. `.github/workflows/release-on-merge.yml` then creates the
+tag and GitHub release, and `release-AND-playStore.yml` uploads the Android App Bundle to the internal test track of
+Google Play. The needed repository secrets are listed at the top of that workflow file.

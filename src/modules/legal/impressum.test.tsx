@@ -1,18 +1,17 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
-import { BrowserRouter as Router } from 'react-router-dom';
+import { BrowserRouter as Router } from 'react-router';
 import Impressum from './impressum';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 
 
-jest.mock('../app_configuration/app_texts', () => ({
+vi.mock('../app_configuration/app_texts', () => ({
     impressum_text: 'Mocked Impressum Text'
 }));
 
-jest.mock('react-router-dom', () => ({
-    ...jest.requireActual('react-router-dom'),
-    useNavigate: jest.fn(),
+vi.mock('react-router', async () => ({
+    ...(await vi.importActual<typeof import('react-router')>('react-router')),
+    useNavigate: vi.fn(),
 }));
 
 
@@ -38,8 +37,8 @@ describe('Impressum Card Tests', () => {
     });
 
     it('navigates back when back arrow is clicked', () => {
-        const navigateMock = jest.fn();
-        (useNavigate as jest.Mock).mockReturnValue(navigateMock);
+        const navigateMock = vi.fn();
+        vi.mocked(useNavigate).mockReturnValue(navigateMock);
         
         render(
             <Router>

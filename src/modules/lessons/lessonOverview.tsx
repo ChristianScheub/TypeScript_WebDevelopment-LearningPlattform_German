@@ -1,7 +1,7 @@
 import React from 'react';
 import { Row, Col, Card, Badge } from 'react-bootstrap';
 import { MdCheckCircle } from 'react-icons/md';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import './lessonOverview.css';
 
 interface LessonProps {

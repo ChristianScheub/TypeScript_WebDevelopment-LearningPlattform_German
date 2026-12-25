@@ -1,0 +1,131 @@
+name: Build, Sign & Deploy to Google Play
+
+# Builds the Android App Bundle and uploads it to the "internal" track.
+# Nothing is published to production from here.
+#
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   KEYSTORE_BASE64            upload keystore (PKCS12), base64 encoded
+#   KEYSTORE_PASSWORD          password of the keystore
+#   KEY_ALIAS                  alias of the upload key in the keystore
+#   KEY_PASSWORD               password of that key
+#   PLAY_SERVICE_ACCOUNT_JSON  JSON key of the Play Console service account
+# Without them the app is still built, but not signed and not uploaded.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+  workflow_call:   # started by release-on-merge.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build-sign-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # The tool cache stays: it holds the preinstalled JDK, so setup-java has nothing to download.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /usr/local/share/boost
+
+      - name: Check which secrets are configured
+        id: secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          missing=""
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD PLAY_SERVICE_ACCOUNT_JSON; do
+            [ -n "${!name}" ] || missing="${missing} ${name}"
+          done
+          if [ -z "${missing}" ]; then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Not uploaded to Google Play::Missing repository secrets:${missing}"
+            echo "Not uploaded to Google Play. Missing repository secrets:${missing}" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Derive version (tag must match package.json)
+        run: node scripts/ciVersion.cjs
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Clean Gradle jar cache
+        run: rm -rf ~/.gradle/caches/jars-9
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Sync Capacitor
+        run: npx cap sync android
+
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      # VERSION_CODE / VERSION_NAME come from scripts/ciVersion.cjs via $GITHUB_ENV
+      - name: Build AAB (release)
+        working-directory: android
+        run: ./gradlew bundleRelease
+
+      - name: Sign AAB
+        if: steps.secrets.outputs.complete == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          # --ignore-garbage: a stray character from copy and paste must not break the keystore
+          echo "${KEYSTORE_BASE64}" | base64 --decode --ignore-garbage > "${RUNNER_TEMP}/keystore.jks"
+          jarsigner \
+            -sigalg SHA256withRSA \
+            -digestalg SHA-256 \
+            -storetype PKCS12 \
+            -keystore "${RUNNER_TEMP}/keystore.jks" \
+            -storepass "${KEYSTORE_PASSWORD}" \
+            -keypass "${KEY_PASSWORD}" \
+            android/app/build/outputs/bundle/release/app-release.aab \
+            "${KEY_ALIAS}"
+          rm "${RUNNER_TEMP}/keystore.jks"
+
+      - name: Upload to Google Play (internal track)
+        if: steps.secrets.outputs.complete == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: de.scheub.webentwicklung
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          tracks: internal
+          status: completed

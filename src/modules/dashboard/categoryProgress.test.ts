@@ -1,6 +1,6 @@
 import { getProgressByCategory, getProgressByCategoryIn1000, xpValueOfCompletedLessonInCategory, saveCompletedLesson } from './categoryProgress';
 
-jest.mock('../app_configuration/list_lessons', () => ({
+vi.mock('../app_configuration/list_lessons', () => ({
     __esModule: true,
     default: [
         { id: '1', category: 'Math' },

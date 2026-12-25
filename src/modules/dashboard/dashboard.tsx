@@ -2,7 +2,7 @@ import React from "react";
 import { Card, ProgressBar } from "react-bootstrap";
 import lessonsList from "../app_configuration/list_lessons";
 import { MdArrowBack } from "react-icons/md";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import userAccountsList from "../app_configuration/accountList";
 import {
   getProgressByCategory,

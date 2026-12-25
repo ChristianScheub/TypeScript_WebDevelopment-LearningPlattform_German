@@ -1,10 +1,9 @@
 import React from 'react';
 import { render, fireEvent, screen } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import QuizComponent from './lessonDetailQuiz';  
 
 describe('QuizComponent', () => {
-  const mockCheckQuizAnswer = jest.fn();
+  const mockCheckQuizAnswer = vi.fn();
   const formRef = React.createRef<HTMLFormElement>();
 
   const props = {

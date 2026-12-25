@@ -11,26 +11,19 @@ pool:
 steps:
   - task: NodeTool@0
     inputs:
-      versionSpec: '16.x'
+      versionSpec: '24.x'
     displayName: 'Install Node.js'
 
-  - script: |
-      npm uninstall --global yarn
-      rm package-lock.json
-    displayName: 'Clean up dependencies'
-
-  - script: npm install -g yarn
-    displayName: 'Install Yarn'
-
-  - script: yarn install --frozen-lockfile --legacy-peer-deps
+  - script: npm ci --ignore-scripts
     displayName: 'Install dependencies'
 
-  - script: yarn build
+  - script: npm run build
     displayName: 'Build project'
 
   - task: AzureStaticWebApp@0
     inputs:
       app_location: '/'
+      output_location: 'build'
       api_location: 'api'
       azure_static_web_apps_api_token: $(WebAppToken)
     
