@@ -9,14 +9,24 @@ name: Build, Sign & Deploy to Google Play
 #   KEY_ALIAS                  alias of the upload key in the keystore
 #   KEY_PASSWORD               password of that key
 #   PLAY_SERVICE_ACCOUNT_JSON  JSON key of the Play Console service account
-# Without them the app is still built, but not signed and not uploaded.
+# They are checked first; if one is missing or wrong, the run stops and names it.
+# "dry_run" builds without signing and uploading, also without any secret.
 
 on:
   push:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: check and build only, no upload'
+        type: boolean
+        default: false
   workflow_call:   # started by release-on-merge.yml
+    inputs:
+      dry_run:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -29,14 +39,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      # The tool cache stays: it holds the preinstalled JDK, so setup-java has nothing to download.
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /opt/ghc
-          sudo rm -rf /usr/local/share/boost
-
-      - name: Check which secrets are configured
+      - name: Check the secrets
         id: secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -44,18 +47,24 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          missing=""
-          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD PLAY_SERVICE_ACCOUNT_JSON; do
-            [ -n "${!name}" ] || missing="${missing} ${name}"
-          done
-          if [ -z "${missing}" ]; then
-            echo "complete=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "complete=false" >> "$GITHUB_OUTPUT"
-            echo "::warning title=Not uploaded to Google Play::Missing repository secrets:${missing}"
-            echo "Not uploaded to Google Play. Missing repository secrets:${missing}" >> "$GITHUB_STEP_SUMMARY"
+          [ "${DRY_RUN}" != "true" ] || export MISSING_LEVEL=notice
+          status=0
+          bash scripts/checkReleaseSecrets.sh || status=$?
+          if [ "${status}" = 1 ] || { [ "${status}" = 2 ] && [ "${DRY_RUN}" != "true" ]; }; then
+            exit 1
           fi
+          upload=false
+          [ "${DRY_RUN}" = "true" ] || upload=true
+          echo "upload=${upload}" >> "$GITHUB_OUTPUT"
+
+      # The tool cache stays: it holds the preinstalled JDK, so setup-java has nothing to download.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /usr/local/share/boost
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -100,7 +109,7 @@ jobs:
         run: ./gradlew bundleRelease
 
       - name: Sign AAB
-        if: steps.secrets.outputs.complete == 'true'
+        if: steps.secrets.outputs.upload == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -114,14 +123,14 @@ jobs:
             -digestalg SHA-256 \
             -storetype PKCS12 \
             -keystore "${RUNNER_TEMP}/keystore.jks" \
-            -storepass "${KEYSTORE_PASSWORD}" \
-            -keypass "${KEY_PASSWORD}" \
+            -storepass:env KEYSTORE_PASSWORD \
+            -keypass:env KEY_PASSWORD \
             android/app/build/outputs/bundle/release/app-release.aab \
             "${KEY_ALIAS}"
           rm "${RUNNER_TEMP}/keystore.jks"
 
       - name: Upload to Google Play (internal track)
-        if: steps.secrets.outputs.complete == 'true'
+        if: steps.secrets.outputs.upload == 'true'
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}

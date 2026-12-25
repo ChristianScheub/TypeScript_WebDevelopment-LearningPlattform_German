@@ -5,8 +5,10 @@ name: Release on merge
 # starts the Google Play workflow (internal track). Pushes without a version
 # bump do nothing.
 #
-# As long as the signing secrets are missing, no tag and no release are created.
-# After adding them, start this workflow once by hand (Actions > Run workflow).
+# The secrets are checked before the tag is created. While they are missing, a
+# push creates no tag and no release and stays green. After adding them, start
+# this workflow once by hand (Actions > Release on merge > Run workflow); a
+# manual start fails and names what is missing or wrong.
 #
 # Tags created with GITHUB_TOKEN do not trigger the tag-based workflows again,
 # so every release is built exactly once.
@@ -47,7 +49,12 @@ jobs:
         id: tag
         env:
           GH_TOKEN: ${{ github.token }}
-          SECRETS_COMPLETE: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' && secrets.KEY_ALIAS != '' && secrets.KEY_PASSWORD != '' && secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          MISSING_LEVEL: ${{ github.event_name == 'push' && 'notice' || 'error' }}
         run: |
           TAG="v${VERSION_NAME}"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
@@ -56,11 +63,13 @@ jobs:
             echo "release=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          if [ "${SECRETS_COMPLETE}" != "true" ]; then
-            echo "::notice title=${TAG} not released::The signing secrets are not set yet (see release-AND-playStore.yml)."
+          status=0
+          bash scripts/checkReleaseSecrets.sh || status=$?
+          if [ "${status}" = 2 ] && [ "${GITHUB_EVENT_NAME}" = push ]; then
             echo "release=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          [ "${status}" = 0 ] || exit 1
           gh release create "${TAG}" --target "${GITHUB_SHA}" --title "${TAG}" --generate-notes
           echo "Created release ${TAG}"
           echo "release=true" >> "$GITHUB_OUTPUT"
