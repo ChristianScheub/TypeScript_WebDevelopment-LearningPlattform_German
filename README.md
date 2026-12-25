@@ -60,7 +60,10 @@ Raise `version` in `package.json` and merge into `main`. `.github/workflows/rele
 tag and GitHub release, and `release-AND-playStore.yml` uploads the Android App Bundle to the internal test track of
 Google Play. The needed repository secrets are listed at the top of that workflow file.
 
-- As long as the secrets are missing, a merge creates neither tag nor release. After adding them, start
-  "Release on merge" once by hand (Actions > Release on merge > Run workflow).
+- The secrets are checked before anything is tagged. While they are missing, a merge creates neither
+  tag nor release. After adding them, start "Release on merge" once by hand (Actions > Release on merge
+  > Run workflow).
+- "Build, Sign & Deploy to Google Play" can be started by hand with "Dry run" ticked: it checks the
+  secrets and builds, but uploads nothing.
 - The tag is created before the upload. If the upload fails, use "Re-run failed jobs", or start
   "Build, Sign & Deploy to Google Play" by hand.
