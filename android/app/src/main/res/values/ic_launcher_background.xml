@@ -2,4 +2,6 @@
 <resources>
     <color name="ic_launcher_background">#EFE9E0</color>
     <color name="windowBackground">#FFFFF8</color>
+    <!-- Android 8.0 and older cannot show dark navigation icons, see values-v27. -->
+    <color name="navigationBarColor">#000000</color>
 </resources>
