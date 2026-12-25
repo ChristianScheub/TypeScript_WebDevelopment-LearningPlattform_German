@@ -15,6 +15,9 @@
         <item name="android:background">@null</item>
         <!-- Visible behind the status and navigation bar (edge-to-edge since Android 15). -->
         <item name="android:windowBackground">@color/windowBackground</item>
+        <!-- Before Android 15 the bars still have their own colours; the icons are dark (SystemBars style LIGHT). -->
+        <item name="android:statusBarColor">@color/windowBackground</item>
+        <item name="android:navigationBarColor">@color/navigationBarColor</item>
     </style>
 
 
