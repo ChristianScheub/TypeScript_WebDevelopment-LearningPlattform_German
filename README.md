@@ -59,3 +59,8 @@ Node.js 24 is needed.
 Raise `version` in `package.json` and merge into `main`. `.github/workflows/release-on-merge.yml` then creates the
 tag and GitHub release, and `release-AND-playStore.yml` uploads the Android App Bundle to the internal test track of
 Google Play. The needed repository secrets are listed at the top of that workflow file.
+
+- As long as the secrets are missing, a merge creates neither tag nor release. After adding them, start
+  "Release on merge" once by hand (Actions > Release on merge > Run workflow).
+- The tag is created before the upload. If the upload fails, use "Re-run failed jobs", or start
+  "Build, Sign & Deploy to Google Play" by hand.
