@@ -66,4 +66,7 @@ Google Play. The needed repository secrets are listed at the top of that workflo
 - "Build, Sign & Deploy to Google Play" can be started by hand with "Dry run" ticked: it checks the
   secrets and builds, but uploads nothing.
 - The tag is created before the upload. If the upload fails, use "Re-run failed jobs", or start
-  "Build, Sign & Deploy to Google Play" by hand.
+  "Build, Sign & Deploy to Google Play" by hand. Without "Dry run" it only uploads from `main` or a
+  `v*` tag, and only a version that is already tagged.
+- The service account key is only checked for its form. Whether the account may upload this app shows
+  at the upload itself: give it access in the Play Console under "Users and permissions".
