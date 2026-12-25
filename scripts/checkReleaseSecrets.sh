@@ -5,6 +5,7 @@
 #
 # Exit code: 0 = usable, 1 = set but unusable, 2 = not all set.
 # MISSING_LEVEL=notice turns the message for missing secrets into a note.
+# DRY_RUN=true only warns about a key that is not the upload key of this app.
 set -u
 
 report() { # <error|warning|notice> <message>
@@ -43,8 +44,16 @@ else
     report error "The key cannot sign: check KEY_PASSWORD."
     status=1
   fi
+  # Google Play rejects any other key, and that would only show after tagging.
+  # If the upload key is ever reset in the Play Console, change the value here.
   if ! keytool -list -v "${store[@]}" -alias "${KEY_ALIAS}" 2>/dev/null | grep -q 'SHA1: 33:20:DA:36:'; then
-    report warning "The certificate does not start with SHA-1 33:20:DA:36, the upload key Google Play knows for this app."
+    wrong="This is not the upload key Google Play knows for this app: its certificate SHA-1 must start with 33:20:DA:36."
+    if [ "${DRY_RUN:-}" = "true" ]; then
+      report warning "${wrong}"
+    else
+      report error "${wrong} Check KEYSTORE_BASE64 and KEY_ALIAS."
+      status=1
+    fi
   fi
 fi
 

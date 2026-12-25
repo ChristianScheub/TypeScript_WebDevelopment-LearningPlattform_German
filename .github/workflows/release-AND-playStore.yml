@@ -49,15 +49,28 @@ jobs:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          [ "${DRY_RUN}" != "true" ] || export MISSING_LEVEL=notice
+          if [ "${DRY_RUN}" = "true" ]; then
+            export MISSING_LEVEL=notice
+          else
+            # An upload comes from main or a release tag, and only for a version
+            # that "Release on merge" (or a release made by hand) has tagged.
+            version=$(node -p "require('./package.json').version")
+            case "${GITHUB_REF}" in
+              refs/heads/main|refs/tags/v*) ;;
+              *) echo "::error title=Google Play upload::Uploads only run from main or a v* tag. Tick Dry run for other branches."; exit 1 ;;
+            esac
+            if ! git ls-remote --exit-code --tags origin "refs/tags/v${version}" >/dev/null; then
+              echo "::error title=Google Play upload::There is no tag v${version} yet. Start \"Release on merge\" instead."
+              exit 1
+            fi
+          fi
           status=0
           bash scripts/checkReleaseSecrets.sh || status=$?
-          if [ "${status}" = 1 ] || { [ "${status}" = 2 ] && [ "${DRY_RUN}" != "true" ]; }; then
-            exit 1
-          fi
-          upload=false
-          [ "${DRY_RUN}" = "true" ] || upload=true
-          echo "upload=${upload}" >> "$GITHUB_OUTPUT"
+          case "${status}:${DRY_RUN}" in
+            0:true|2:true) echo "upload=false" >> "$GITHUB_OUTPUT" ;;
+            0:*) echo "upload=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;;
+          esac
 
       # The tool cache stays: it holds the preinstalled JDK, so setup-java has nothing to download.
       - name: Free disk space
