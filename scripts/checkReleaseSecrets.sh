@@ -8,6 +8,10 @@
 # DRY_RUN=true only warns about a key that is not the upload key of this app.
 set -u
 
+# Start of the SHA-1 of the upload certificate Google Play knows for this app.
+# If the upload key is ever reset in the Play Console, change it here.
+UPLOAD_KEY_SHA1="${UPLOAD_KEY_SHA1:-33:20:DA:36}"
+
 report() { # <error|warning|notice> <message>
   echo "::$1 title=Google Play upload::$2"
   [ -z "${GITHUB_STEP_SUMMARY:-}" ] || echo "- $2" >> "$GITHUB_STEP_SUMMARY"
@@ -45,9 +49,8 @@ else
     status=1
   fi
   # Google Play rejects any other key, and that would only show after tagging.
-  # If the upload key is ever reset in the Play Console, change the value here.
-  if ! keytool -list -v "${store[@]}" -alias "${KEY_ALIAS}" 2>/dev/null | grep -q 'SHA1: 33:20:DA:36:'; then
-    wrong="This is not the upload key Google Play knows for this app: its certificate SHA-1 must start with 33:20:DA:36."
+  if ! keytool -list -v "${store[@]}" -alias "${KEY_ALIAS}" 2>/dev/null | grep -q "SHA1: ${UPLOAD_KEY_SHA1}:"; then
+    wrong="This is not the upload key Google Play knows for this app: its certificate SHA-1 must start with ${UPLOAD_KEY_SHA1}."
     if [ "${DRY_RUN:-}" = "true" ]; then
       report warning "${wrong}"
     else
