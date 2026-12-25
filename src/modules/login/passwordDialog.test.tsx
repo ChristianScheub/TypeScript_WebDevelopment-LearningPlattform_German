@@ -1,7 +1,6 @@
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import PasswordDialog from './passwordDialog';
-import '@testing-library/jest-dom';
-import { BrowserRouter as Router } from 'react-router-dom';
+import { BrowserRouter as Router } from 'react-router';
 import userEvent from '@testing-library/user-event';
 import { welcome_headline } from '../app_configuration/app_texts';
 
@@ -26,7 +25,7 @@ describe('Password Dialog Tests', () => {
     });
 
     test('handles login with correct credentials', async () => {
-        const onPasswordEntered = jest.fn();
+        const onPasswordEntered = vi.fn();
         render(
             <Router>
                 <PasswordDialog onPasswordEntered={onPasswordEntered} />
@@ -41,11 +40,11 @@ describe('Password Dialog Tests', () => {
     });
 
     test('handles login with correct credentials but expired license', async () => {
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => { });
+        const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => { });
 
         render(
             <Router>
-                <PasswordDialog onPasswordEntered={jest.fn()} />
+                <PasswordDialog onPasswordEntered={vi.fn()} />
             </Router>
         );
 
@@ -59,12 +58,12 @@ describe('Password Dialog Tests', () => {
     });
 
     test('handles login with wrong credentials', async () => {
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => { });
+        const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => { });
 
 
         render(
             <Router>
-                <PasswordDialog onPasswordEntered={jest.fn()} />
+                <PasswordDialog onPasswordEntered={vi.fn()} />
             </Router>
         );
 
@@ -78,11 +77,11 @@ describe('Password Dialog Tests', () => {
     });
 
     test('handles 3 logins with wrong credentials', async () => {
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => { });
+        const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => { });
         
         render(
             <Router>
-                <PasswordDialog onPasswordEntered={jest.fn()} />
+                <PasswordDialog onPasswordEntered={vi.fn()} />
             </Router>
         );
 
@@ -98,7 +97,7 @@ describe('Password Dialog Tests', () => {
     });
 
     test('handle login without account', async () => {
-        const onPasswordEntered = jest.fn();
+        const onPasswordEntered = vi.fn();
 
         render(
             <Router>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { Card, Button } from "react-bootstrap";
 import { MdArrowBack, MdCheckCircle } from "react-icons/md";
 import CongratulationsOverlay from "./sucessAnimation";

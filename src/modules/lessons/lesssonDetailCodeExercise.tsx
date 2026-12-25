@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { Card, Button } from 'react-bootstrap';
-import MonacoEditor from 'react-monaco-editor';
+import { CodeInput } from './monacoEditors';
 import { possibleLinksToReplace } from "../app_configuration/app_settings";
 import { featureFlag_DeployMobile } from "../app_configuration/featureFlags";
 
@@ -67,11 +67,8 @@ const CodeEditor: React.FC<ExerciseComponentProps> = ({
         </>
       )}
       <br />
-      <MonacoEditor
-        width="100vw"
-        height="300px"
+      <CodeInput
         language={lesson.language}
-        theme="vs-dark"
         value={code}
         onChange={handleCodeChange}
       />

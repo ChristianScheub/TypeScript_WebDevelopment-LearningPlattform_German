@@ -1,6 +1,6 @@
 import React from "react";
 import { Navbar, Container, Nav } from "react-bootstrap";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { MdAccountCircle } from "react-icons/md";
 import lessonsList from "../modules/app_configuration/list_lessons";
 import { navbar_title } from "../modules/app_configuration/app_texts";

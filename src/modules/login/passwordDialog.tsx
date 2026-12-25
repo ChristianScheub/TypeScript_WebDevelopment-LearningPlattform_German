@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Card, Button, Form } from "react-bootstrap";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import "./passwordDialog.css";
 import { MD5 } from "crypto-js";
 import lessonsList from "../app_configuration/list_lessons";
@@ -97,7 +97,7 @@ const PasswordDialog: React.FC<PasswordDialogProps> = ({
   }, []);
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    let timer: ReturnType<typeof setInterval> | undefined;
 
     if (remainingTime > 0) {
       timer = setInterval(() => {

@@ -4,3 +4,8 @@ node_modules/
 azure-pipelines-1.yml
 azure-pipelines-2.yml
 azure-pipelines.yml
+# The workflows must not be caught by "*.yml".
+!.github/**/*.yml
+# Generated output
+build/
+coverage/

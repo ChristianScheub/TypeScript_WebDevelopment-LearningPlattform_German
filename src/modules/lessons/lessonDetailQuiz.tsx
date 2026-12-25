@@ -9,7 +9,7 @@ interface QuizComponentProps {
   };
   showCongratulationsOverlay: boolean | null;
   checkQuizAnswer: () => void;
-  formRef: React.RefObject<HTMLFormElement>;
+  formRef: React.RefObject<HTMLFormElement | null>;
 }
 
 const QuizComponent: React.FC<QuizComponentProps> = ({

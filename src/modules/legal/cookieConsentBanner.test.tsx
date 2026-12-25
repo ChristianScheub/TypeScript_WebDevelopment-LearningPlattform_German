@@ -1,9 +1,19 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
 import CookieConsentBanner from './cookieConsentBanner';
 
-describe('CookieConsentBanner Component', () => {   
+const flags = vi.hoisted(() => ({ mobile: false }));
+vi.mock('../app_configuration/featureFlags', () => ({
+  get featureFlag_DeployMobile() {
+    return flags.mobile;
+  },
+}));
+
+describe('CookieConsentBanner Component', () => {
+  beforeEach(() => {
+    flags.mobile = false;
+    localStorage.clear();
+  });
 
   it('should render the consent banner initially', () => {
     render(<CookieConsentBanner />);
@@ -39,5 +49,12 @@ describe('CookieConsentBanner Component', () => {
     fireEvent.click(screen.getByText('Save'));
     expect(screen.queryByText('Cookie-Einstellungen anpassen')).toBeNull();
     expect(screen.queryByText('Lokale Daten Speicherung')).toBeNull();
+  });
+
+  it('accepts local storage without asking in the app build', () => {
+    flags.mobile = true;
+    render(<CookieConsentBanner />);
+    expect(screen.queryByText('Lokale Daten Speicherung')).toBeNull();
+    expect(localStorage.getItem('progress-saving-enabled')).toBe('true');
   });
 });

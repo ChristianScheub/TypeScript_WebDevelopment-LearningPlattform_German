@@ -1,5 +1,5 @@
 import React from 'react';
-import { Route,Routes  } from 'react-router-dom';
+import { Route,Routes  } from 'react-router';
 import Lesson from './lessonDetail';
 import LessonOverview from './lessonOverview';
 import lessonsList from '../app_configuration/list_lessons';

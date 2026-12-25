@@ -1,14 +1,14 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Card } from 'react-bootstrap';
-import { MonacoDiffEditor } from 'react-monaco-editor';
 import { js as beautify } from "js-beautify";
-import prettier from "prettier/standalone";
-import parserHtml from "prettier/parser-html";
-import parserBabel from "prettier/parser-babel";
-import parserCss from "prettier/parser-postcss";
+import * as prettier from "prettier/standalone";
+import * as parserHtml from "prettier/plugins/html";
+import * as parserBabel from "prettier/plugins/babel";
+import * as parserEstree from "prettier/plugins/estree";
+import * as parserCss from "prettier/plugins/postcss";
 import phpPlugin from "@prettier/plugin-php/standalone";
-
-var javaToJavascript = require("java-to-javascript");
+import javaToJavascript from "java-to-javascript";
+import { CodeDiff } from "./monacoEditors";
 
 
 
@@ -20,6 +20,78 @@ interface CodeComparisonProps {
   showCodeSolution: boolean;
 }
 
+// Without an explicit version the PHP plugin looks for a composer.json on disk,
+// which fails in the browser. 8.5 is what it would fall back to.
+const phpOptions = { phpVersion: "8.5" };
+
+export async function formatCode(code: string, language: string): Promise<string> {
+  try {
+    let parser;
+    // Determine the parser based on the language
+    switch (language) {
+      case "html":
+      case "htmlCss":
+      case "htmlJs":
+      case "htmlCssJs":
+        parser = "html";
+        break;
+      case "css":
+        parser = "css";
+        break;
+      case "js":
+        parser = "babel";
+        break;
+      case "java":
+        parser = "java";
+        break;
+      case "php":
+        parser = "php";
+        code = code.replace("<?php", "<?php\n");
+        const lastIndex = code.lastIndexOf("?>");
+        code = `${code.slice(0, lastIndex)}\n${code.slice(lastIndex)}`;
+        break;
+      case "csharp":
+        parser = "csharp";
+        break;
+      default:
+        // fallback to HTML if language is not recognized
+        parser = "html";
+    }
+
+    if (parser === "java") {
+      const formattedJavaCode1 = beautify(code, {
+        indent_size: 2,
+        indent_with_tabs: false,
+        eol: "\n",
+        preserve_newlines: true,
+        brace_style: "collapse",
+        space_in_empty_paren: true,
+        keep_array_indentation: true,
+      });
+      console.log(formattedJavaCode1);
+      const jsString = javaToJavascript(formattedJavaCode1);
+      console.log(jsString);
+      return formattedJavaCode1;
+    }
+
+    const formatted = await prettier.format(code, {
+      parser: parser,
+      plugins: [parserHtml, parserBabel, parserEstree, parserCss, phpPlugin],
+      // Prettier 3 defaults to "all"; the lessons are shown without trailing commas in calls.
+      trailingComma: "es5",
+      ...phpOptions,
+    });
+    // Prettier 3 lowercases the doctype. Keep the spelling the lessons teach, otherwise
+    // the comparison marks a correctly typed "<!DOCTYPE html>" as a difference.
+    return code.includes("<!DOCTYPE")
+      ? formatted.replace("<!doctype", "<!DOCTYPE")
+      : formatted;
+  } catch (error) {
+    console.error("Fehler beim Formatieren des Codes:", error);
+    return code;
+  }
+}
+
 const CodeComparison: React.FC<CodeComparisonProps> = ({
   similarity,
   lessonLanguage,
@@ -27,6 +99,22 @@ const CodeComparison: React.FC<CodeComparisonProps> = ({
   showCodeSolution,
   code,
 }) => {
+  const [formattedCorrectAnswer, setFormattedCorrectAnswer] = useState("");
+
+  useEffect(() => {
+    if (!showCodeSolution) {
+      return;
+    }
+    let outdated = false;
+    formatCode(codeSolution, lessonLanguage).then((formatted) => {
+      if (!outdated) {
+        setFormattedCorrectAnswer(formatted);
+      }
+    });
+    return () => {
+      outdated = true;
+    };
+  }, [codeSolution, lessonLanguage, showCodeSolution]);
 
   if (
     showCodeSolution === false
@@ -35,68 +123,7 @@ const CodeComparison: React.FC<CodeComparisonProps> = ({
   }
 
   const isCorrect = (similarity ?? 0) >= 85;
-  function formatCode(code: string, language: string): string {
-    try {
-      let parser;
-      // Determine the parser based on the language
-      switch (language) {
-        case "html":
-        case "htmlCss":
-        case "htmlJs":
-        case "htmlCssJs":
-          parser = "html";
-          break;
-        case "css":
-          parser = "css";
-          break;
-        case "js":
-          parser = "babel";
-          break;
-        case "java":
-          parser = "java";
-          break;
-        case "php":
-          parser = "php";
-          code = code.replace("<?php", "<?php\n");
-          const lastIndex = code.lastIndexOf("?>");
-          code = `${code.slice(0, lastIndex)}\n${code.slice(lastIndex)}`;
-          break;
-        case "csharp":
-          parser = "csharp";
-          break;
-        default:
-          // fallback to HTML if language is not recognized
-          parser = "html";
-      }
-  
-      if (parser === "java") {
-        const formattedJavaCode1 = beautify(code, {
-          indent_size: 2,
-          indent_with_tabs: false,
-          eol: "\n",
-          preserve_newlines: true,
-          brace_style: "collapse",
-          space_in_empty_paren: true,
-          keep_array_indentation: true,
-        });
-        console.log(formattedJavaCode1);
-        var jsString = javaToJavascript(formattedJavaCode1);
-        console.log(jsString);
-        return formattedJavaCode1;
-      } else {
-        return prettier.format(code, {
-          parser: parser,
-          plugins: [parserHtml, parserBabel, parserCss, phpPlugin],
-        });
-      }
-    } catch (error) {
-      console.error("Fehler beim Formatieren des Codes:", error);
-      return code;
-    }
-  }
-  
-  const formattedCorrectAnswer = formatCode(codeSolution, lessonLanguage);
-  
+
   return (
     <Card style={{ width: '100vw', marginTop: "5vw" }}>
       <Card.Header as="h2">Lösung</Card.Header>
@@ -108,18 +135,10 @@ const CodeComparison: React.FC<CodeComparisonProps> = ({
         <Card.Text>
           Hier wird die Lösung (links) mit Ihrem Code (rechts) verglichen.
         </Card.Text>
-        <MonacoDiffEditor
-          width="100%"
-          height="300px"
+        <CodeDiff
           language={lessonLanguage}
-          theme="vs-dark"
           original={formattedCorrectAnswer}
-          value={code}
-          options={{
-            readOnly: true,
-            renderSideBySide: true,
-            automaticLayout: true,
-          }}
+          modified={code}
         />
       </Card.Body>
     </Card>

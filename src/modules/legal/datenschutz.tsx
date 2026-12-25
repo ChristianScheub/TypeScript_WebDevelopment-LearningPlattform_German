@@ -1,6 +1,6 @@
 import React from "react";
 import { Card } from "react-bootstrap";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { MdArrowBack } from "react-icons/md";
 import { datenschutz_text } from "../app_configuration/app_texts";
 import CodeToTextParser from './codeToTextParser';

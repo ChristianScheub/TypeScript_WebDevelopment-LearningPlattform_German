@@ -1,6 +1,6 @@
 import Dashboard from './modules/dashboard/dashboard';
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, useLocation, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, useLocation, Route, useNavigate } from 'react-router';
 import { Container } from 'react-bootstrap';
 import FooterComponent from './base/footerComponent';
 import { website_title } from './modules/app_configuration/app_texts';

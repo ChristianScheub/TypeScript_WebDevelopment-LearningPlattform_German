@@ -1,6 +1,6 @@
 import React from 'react';
 import { Container } from 'react-bootstrap';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router';
 import { footer_text} from '../modules/app_configuration/app_texts';
 import { featureFlag_DeployMobile } from '../modules/app_configuration/featureFlags';
 
