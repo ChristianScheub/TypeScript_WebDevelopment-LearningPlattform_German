@@ -79,6 +79,8 @@ export async function formatCode(code: string, language: string): Promise<string
       plugins: [parserHtml, parserBabel, parserEstree, parserCss, phpPlugin],
       // Prettier 3 defaults to "all"; the lessons are shown without trailing commas in calls.
       trailingComma: "es5",
+      // Solutions are shown with four spaces, the indentation the lessons use.
+      tabWidth: 4,
       ...phpOptions,
     });
     // Prettier 3 lowercases the doctype. Keep the spelling the lessons teach, otherwise
