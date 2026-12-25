@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   prepare:
+    # A manual start must not release another branch.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -69,6 +69,7 @@ export const CodeDiff: React.FC<CodeDiffProps> = ({
       // so stay side by side on narrow screens too.
       useInlineViewWhenSpaceIsLimited: false,
       renderMarginRevertIcon: false,
+      renderGutterMenu: false,
       automaticLayout: true,
     });
     const created = {
@@ -76,6 +77,9 @@ export const CodeDiff: React.FC<CodeDiffProps> = ({
       modified: monaco.editor.createModel("", language),
     };
     editor.setModel(created);
+    // Monaco reserves a glyph margin next to the solution, which costs two
+    // characters of code on a phone. Nothing is shown in it here.
+    editor.getOriginalEditor().updateOptions({ glyphMargin: false });
     models.current = created;
     return () => {
       models.current = null;
