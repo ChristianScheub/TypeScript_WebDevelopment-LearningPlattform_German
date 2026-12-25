@@ -10,8 +10,8 @@ it('formats every supported lesson language', async () => {
     broken: await formatCode('function (', 'js'),
   };
   expect(out.html).toContain('<!DOCTYPE html>');
-  expect(out.css).toBe('p {\n  color: red;\n}\n');
-  expect(out.js).toBe('function a(x) {\n  return x;\n}\n');
+  expect(out.css).toBe('p {\n    color: red;\n}\n');
+  expect(out.js).toBe('function a(x) {\n    return x;\n}\n');
   expect(out.php).toContain('echo "a";');
   expect(out.java).toContain('public class A {');
   expect(out.broken).toBe('function (');
